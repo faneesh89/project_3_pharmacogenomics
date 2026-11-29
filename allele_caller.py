@@ -1,5 +1,18 @@
-# allele_database.py
+# allele_caller.py
+# allele_caller.py — PGx star-allele caller
+# ─────────────────────────────────────────────────────────────────────
+# MATCHING CONTRACT (read before editing):
+#   * Allele identity comes ONLY from the file's RS= INFO field, matched
+#     against ALLELE_DEFINITIONS keys.
+#   * 'ref'/'alt' letters are transcript/genomic-mixed DOCUMENTATION ONLY
+#     and are never used for matching: on minus-strand genes (TPMT,
+#     VKORC1) an ALT-equality gate silently rejects true matches
+#     (proven on rs1800460 / rs1142345 / rs1800584 in this repo's audit).
+#   * One rsID = at most one call per gene; one allele label = printed at
+#     most once per gene (dedupe in call_alleles).
+# ─────────────────────────────────────────────────────────────────────
 import sys
+
 ALLELE_DEFINITIONS = {
 
     # ═══════════════════════════════════════════════════════════════════
@@ -23,7 +36,7 @@ ALLELE_DEFINITIONS = {
         'rs16947': {
             'allele': '*2',
             'ref': 'C',
-            'alt': 'A',
+            'alt': 'T',   # FIX: was 'A' — contradicted its own note (c.2850C>T, CPIC: rs16947+rs1135840 define *2)
             'function': 'normal',
             'note': 'c.2850C>T — normal function, but must co-occur with rs1135840 to fully define *2. Alone classified as normal activity.'
         },
@@ -131,12 +144,12 @@ ALLELE_DEFINITIONS = {
             'function': 'sensitive',
             'note': '-1639G>A — VKORC1 promoter variant. A allele reduces VKORC1 expression → more sensitive to warfarin → LOWER dose needed. A/A genotype needs ~3x less warfarin than G/G!'
         },
-        'rs61742245': {
+        'rs61742245': {   # VERIFIED: rs61742245 = VKORC1 c.106G>T p.(Asp36Tyr) — ClinPGX level 2A warfarin annotation. Not CYP4F2's variant.
             'allele': 'variant',
             'ref': 'C',
             'alt': 'A',
             'function': 'resistant',
-            'note': 'Associated with warfarin resistance — higher dose needed.'
+            'note': 'Asp36Tyr (D36Y) — associated with warfarin resistance — higher dose needed.'
         },
     },
 
@@ -206,7 +219,7 @@ ALLELE_DEFINITIONS = {
             'note': 'c.1679T>G (Ile560Ser) — severely reduced activity. Activity Score = 0. Rare but clinically critical.'
         },
         'rs67376798': {
-            'allele': 'c.2846A>T',
+            'allele': '*4',   # FIX: renamed from 'c.2846A>T' — ClinVar Variation 88974 / PharmVar: c.2846A>T (Asp949Val) = DPYD*4
             'ref': 'A',
             'alt': 'T',
             'function': 'decreased',
@@ -217,7 +230,7 @@ ALLELE_DEFINITIONS = {
             'ref': 'G',
             'alt': 'A',
             'function': 'decreased',
-            'note': 'c.1236G>A/HapB3 — decreased function. Activity Score = 0.5. Often occurs with rs75017182 as part of HapB3 haplotype.'
+            'note': 'c.1236G>A/HapB3 tag — decreased function. Activity Score = 0.5. CPIC reports this as DPYD HapB3; ideally confirmed together with its companion variant (rs75017182).'
         },
     },
 }
@@ -353,8 +366,7 @@ def resolve_tpmt_alleles(tpmt_alleles):
         if a['allele'] == '*3A_part1':
             if has_part2:
                 resolved.append({**a, 'allele': '*3A', 'function': 'no_function',
-                                  'note': '*3A confirmed (both rs1800460 + rs1142345 present)'})\
-
+                                  'note': '*3A confirmed (both rs1800460 + rs1142345 present)'})
             else:
                 resolved.append({**a, 'allele': '*3B', 'function': 'decreased',
                                   'note': '*3B (rs1800460 alone, no rs1142345)'})
@@ -371,8 +383,22 @@ def resolve_tpmt_alleles(tpmt_alleles):
 
 def call_alleles(pgx_variants):
     raw = call_alleles_for_all_variants(pgx_variants)
-    
+
     if 'TPMT' in raw:
         raw['TPMT'] = resolve_tpmt_alleles(raw['TPMT'])
-    
+
+    # Dedupe: the same rsID must call at most once per gene, and one
+    # allele label must print at most once per gene (alias rsIDs and
+    # duplicated records would otherwise double-print). First occurrence
+    # wins (definition order preserved).
+    for gene, alleles in raw.items():
+        seen_rs, seen_label, unique = set(), set(), []
+        for a in alleles:
+            if a['rs'] in seen_rs or a['allele'] in seen_label:
+                continue
+            seen_rs.add(a['rs'])
+            seen_label.add(a['allele'])
+            unique.append(a)
+        raw[gene] = unique
+
     return raw
