@@ -68,9 +68,15 @@ def main():
     print("[3/5] Filtering to known pharmacogenes (CYP2D6, CYP2C19, etc.)...")
     pgx_variants = filter_pharmacogenes(passed_variants)
     print(f"      Found {len(pgx_variants)} variants in pharmacogenes")
+    if not pgx_variants:
+        print("FAIL LOUD: 0 variants in pharmacogenes - gene boxes/GENEINFO matching is broken. Not continuing.")
+        sys.exit(1)
 
     print("[4/5] Calling star alleles...")
     alleles = call_alleles(pgx_variants)
+    if not alleles:
+        print(f"FAIL LOUD: 0 alleles called from {len(pgx_variants)} pharmacogene variants - allele definitions/matching broken. Not continuing.")
+        sys.exit(1)
     if args.debug_alleles:
         print("\n--- DEBUG: raw allele records ---")
         for gene in ('VKORC1', 'CYP4F2', 'CYP2C19'):

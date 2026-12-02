@@ -1,18 +1,22 @@
 # vcf_parser.py
 import gzip
 import os
+import sys
 def parse_info(info_string):
     """Parse INFO field into dictionary"""
     info_dict = {}
     
     for item in info_string.split(';'):
+        if not item:
+            continue  # tolerate trailing ';' instead of creating a junk '' key
         if '=' in item:
-            key, value = item.split('=')
-            # Try to convert to number
+            key, _, value = item.partition('=')  # never crashes even if value contains '='
+                # Try to convert to number
             try:
                 info_dict[key] = float(value)
-            except:
+            except (ValueError, TypeError):
                 info_dict[key] = value
+
         else:
             info_dict[item] = True
     
@@ -73,7 +77,9 @@ def read_vcf(vcf_file):
             yield variant
     
     print(f"total variants parsed: {variant_count}")
-
+    if not variant_count:
+        print("FAIL LOUD: 0 variants parsed - reader returned nothing (empty/garbage file). Not continuing.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
