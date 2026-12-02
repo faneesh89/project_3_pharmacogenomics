@@ -42,7 +42,7 @@ def read_vcf(vcf_file):
 
     #parse variants
     
-    variant_count = 0
+
 
     with opener as f :
         for line in f:
@@ -72,14 +72,9 @@ def read_vcf(vcf_file):
             }
 
             variant['info_dict'] = parse_info(variant['INFO'])
-            variant_count += 1
+
 
             yield variant
-    
-    print(f"total variants parsed: {variant_count}")
-    if not variant_count:
-        print("FAIL LOUD: 0 variants parsed - reader returned nothing (empty/garbage file). Not continuing.")
-        sys.exit(1)
 
 
 if __name__ == "__main__":
