@@ -85,6 +85,8 @@ def main():
         report_rows.append(row)                       # NEW: collect instead of discard
         print(f"  {row['gene']:<8} {row['diplotype']:<14} {row['phenotype']}")
         print(f"           {row['recommendation']}")
+        if row.get('caution'):
+            print(f"           {row['caution']}")
 
 # clinical envelope — unused today, ready for the IWPC dose estimate later
     clinical = {
@@ -99,11 +101,13 @@ def main():
     if warfarin:
         print("\n  WARFARIN COMBINED RECOMMENDATION")
         print("  " + "-" * 40)
-        for gene_name, factor in warfarin['factors'].items():
-            print(f"  {gene_name:<8} x{factor}")
-        print(f"  Net dose factor: x{warfarin['net_factor']}")
-        print(f"  {warfarin['verdict']}")
-
+        if warfarin.get('indeterminate'):
+            print(f"  {warfarin['verdict']}")
+        else:
+            for gene_name, factor in warfarin['factors'].items():
+                print(f"  {gene_name:<8} x{factor}")
+            print(f"  Net dose factor: x{warfarin['net_factor']}")
+            print(f"  {warfarin['verdict']}")
     generate_html_report(alleles, args.output)
 
     print("="*60)

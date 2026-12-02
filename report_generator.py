@@ -2,6 +2,7 @@
 
 import os
 from datetime import datetime
+from pgx_pipeline import build_patient_report
 
 
 def generate_html_report(alleles, output_filename="output/pgx_clinical_report.html"):
@@ -12,6 +13,7 @@ def generate_html_report(alleles, output_filename="output/pgx_clinical_report.ht
     total_alleles = 0
 
     for gene, allele_list in alleles.items():
+        pr = build_patient_report(gene, allele_list)
         if allele_list:
             allele_names = ", ".join(a['allele'] for a in allele_list)
             functions    = ", ".join(a['function'] for a in allele_list)
@@ -24,11 +26,17 @@ def generate_html_report(alleles, output_filename="output/pgx_clinical_report.ht
             rs_numbers   = "—"
             row_class = "reference"
 
+        rec_html = pr['recommendation']
+        if pr['caution']:
+            rec_html += f"<br><span class='caution'>{pr['caution']}</span>"
+
         rows_html += f"""
         <tr class="{row_class}">
             <td><strong>{gene}</strong></td>
             <td>{allele_names}</td>
             <td>{functions}</td>
+            <td>{pr['phenotype']}</td>
+            <td>{rec_html}</td>
             <td>{rs_numbers}</td>
         </tr>"""
 
@@ -86,6 +94,7 @@ def generate_html_report(alleles, output_filename="output/pgx_clinical_report.ht
     tr.found     {{ background: #FFF8E1; }}
     tr.reference {{ background: #F9F9F9; color: #888; }}
     tr.found:hover {{ background: #FFF3CD; }}
+    .caution {{ color: #B71C1C; font-weight: bold; }}
     .disclaimer {{
         margin: 20px 0 0 0;
         padding: 12px 16px;
@@ -124,6 +133,8 @@ def generate_html_report(alleles, output_filename="output/pgx_clinical_report.ht
                 <th>Gene</th>
                 <th>Called Allele(s)</th>
                 <th>Function</th>
+                <th>Phenotype</th>
+                <th>Dosing Guidance</th>
                 <th>RS Number(s)</th>
             </tr>
             {rows_html}

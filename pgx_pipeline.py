@@ -1,6 +1,11 @@
 # pgx_pipeline.py
 #
 # Turns called star alleles into patient-level answers:
+#
+# DATA SEMANTICS: inputs are ClinVar CATALOG projections (presence-based),
+# not diploid genotypes. A gene with more than two called PGx alleles is
+# never mapped through a two-haplotype diplotype table — it is reported
+# as Indeterminate and dose guidance is suppressed. 
 
 from allele_caller import ACTIVITY_SCORES
 
@@ -36,7 +41,9 @@ def build_diplotype(allele_list):
         return '*1/*1'
     if len(alleles) == 1:
         alleles.append('*1')
-    return '/'.join(sorted(alleles, key=_allele_sort_key))
+    if len(alleles) == 2:
+        return '/'.join(sorted(alleles, key=_allele_sort_key))
+    return None
 
 
 # -------------------------------------
@@ -89,6 +96,29 @@ PHENOTYPE_MAP = {
     }
 }
 
+# ------------------------------------------------------------
+# INDETERMINATE RULE + SURVIVING SAFETY CAUTIONS
+# ------------------------------------------------------------
+
+INDETERMINATE = "Indeterminate — {n} PGx alleles present in ClinVar catalog (not a diploid genotype)"
+
+CAUTION_DRUGS = {
+    'CYP2C19': 'clopidogrel',
+    'CYP2D6': 'codeine/tramadol',
+    'CYP2C9': 'warfarin',
+    'TPMT': 'azathioprine/6-MP (thiopurines)',
+    'DPYD': '5-FU/capecitabine',
+}
+
+def get_caution(gene, allele_info_list):
+    """Non-dose safety line that survives the indeterminate ruling."""
+    if any(a.get('function') == 'no_function' for a in allele_info_list):
+        drug = CAUTION_DRUGS.get(gene)
+        if drug:
+            return (f"CAUTION: no-function {gene} allele(s) present — confirm "
+                    f"status before prescribing {drug}, even though overall "
+                    f"genotype is indeterminate.")
+    return None
 
 def predict_phenotype(gene, allele_info_list):
     """Predict phenotype for one gene from its called alleles.
@@ -98,6 +128,8 @@ def predict_phenotype(gene, allele_info_list):
     and the total maps to Normal / Intermediate / Poor. Every other
     gene uses a direct diplotype lookup."""
     n_called = len(allele_info_list)
+    if n_called > 2:
+        return INDETERMINATE.format(n=n_called)
 
     if gene == 'DPYD':
         if n_called == 0:
@@ -177,6 +209,9 @@ RECOMMENDATION_MAP = {
 
 
 def get_recommendation(gene, phenotype):
+    if phenotype.startswith("Indeterminate"):
+        return ("Genotype indeterminate from catalog projection — dose guidance "
+                "suppressed. Confirm with dedicated genotyping and consult CPIC.")
     if gene in RECOMMENDATION_MAP and phenotype in RECOMMENDATION_MAP[gene]:
         return RECOMMENDATION_MAP[gene][phenotype]
     return "No specific recommendation."
@@ -206,17 +241,23 @@ def vkorc1_report_line(allele_info_list):
 
 
 def build_patient_report(gene, allele_info_list):
-    diplotype = build_diplotype([a['allele'] for a in allele_info_list])
     phenotype = predict_phenotype(gene, allele_info_list)
+    indeterminate = phenotype.startswith("Indeterminate")
+    if indeterminate:
+        diplotype = 'n/a (catalog)'
+    else:
+        diplotype = build_diplotype([a['allele'] for a in allele_info_list])
     recommendation = get_recommendation(gene, phenotype)
-    if gene == 'VKORC1':
+    if gene == 'VKORC1' and not indeterminate:
         recommendation = vkorc1_report_line(allele_info_list)
     return {
         'gene': gene,
         'alleles_found': [a['allele'] for a in allele_info_list],
         'diplotype': diplotype,
         'phenotype': phenotype,
-        'recommendation': recommendation
+        'recommendation': recommendation,
+        'caution': get_caution(gene, allele_info_list),
+        'indeterminate': indeterminate,
     }
 
 # --------------------
@@ -274,6 +315,19 @@ def build_warfarin_report(alleles, patient_rows):
     recommendation. Returns None if CYP2C9 has no phenotype."""
     phenotypes = {row['gene']: row['phenotype'] for row in patient_rows}
     cyp2c9_phenotype = phenotypes.get('CYP2C9')
+    if cyp2c9_phenotype is None:
+        return None
+
+    if cyp2c9_phenotype.startswith('Indeterminate'):
+        return {
+            'indeterminate': True,
+            'cyp2c9_phenotype': cyp2c9_phenotype,
+            'factors': {},
+            'net_factor': None,
+            'verdict': ('CYP2C9 genotype indeterminate from catalog '
+                        'projection — combined warfarin dose estimate '
+                        'suppressed. Per-variant notes still apply.'),
+        }
 
     if cyp2c9_phenotype not in WARFARIN_DOSE_FACTORS['CYP2C9']:
         return None
