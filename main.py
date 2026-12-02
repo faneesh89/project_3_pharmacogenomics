@@ -51,6 +51,9 @@ def main():
         print(f"[1/5] Reading VCF file: {args.input} ...")
         all_variants = list(read_vcf(args.input))
         print(f"      Total variants parsed: {len(all_variants)}")
+        if not all_variants:
+            print("FAIL LOUD: 0 variants parsed - reader returned nothing (empty/garbage file). Not continuing.")
+            sys.exit(1)        
     except FileNotFoundError:
         print(f"Error: '{args.input}' not found. Check your path or use -i to specify one.")
         sys.exit(1)
