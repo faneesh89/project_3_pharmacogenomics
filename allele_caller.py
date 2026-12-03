@@ -1,6 +1,5 @@
 # allele_caller.py — PGx star-allele caller
 # ─────────────────────────────────────────────────────────────────────
-# MATCHING CONTRACT (read before editing):
 #   * Allele identity comes ONLY from the file's RS= INFO field, matched
 #     against ALLELE_DEFINITIONS keys.
 #   * 'ref'/'alt' letters are transcript/genomic-mixed DOCUMENTATION ONLY
@@ -35,7 +34,7 @@ ALLELE_DEFINITIONS = {
         'rs16947': {
             'allele': '*2',
             'ref': 'C',
-            'alt': 'T',   # FIX: was 'A' — contradicted its own note (c.2850C>T, CPIC: rs16947+rs1135840 define *2)
+            'alt': 'T',
             'function': 'normal',
             'note': 'c.2850C>T — normal function, but must co-occur with rs1135840 to fully define *2. Alone classified as normal activity.'
         },
@@ -143,7 +142,7 @@ ALLELE_DEFINITIONS = {
             'function': 'sensitive',
             'note': '-1639G>A — VKORC1 promoter variant. A allele reduces VKORC1 expression → more sensitive to warfarin → LOWER dose needed. A/A genotype needs ~3x less warfarin than G/G!'
         },
-        'rs61742245': {   # VERIFIED: rs61742245 = VKORC1 c.106G>T p.(Asp36Tyr) — ClinPGX level 2A warfarin annotation. Not CYP4F2's variant.
+        'rs61742245': {  
             'allele': 'variant',
             'ref': 'C',
             'alt': 'A',
@@ -218,7 +217,7 @@ ALLELE_DEFINITIONS = {
             'note': 'c.1679T>G (Ile560Ser) — severely reduced activity. Activity Score = 0. Rare but clinically critical.'
         },
         'rs67376798': {
-            'allele': '*4',   # FIX: renamed from 'c.2846A>T' — ClinVar Variation 88974 / PharmVar: c.2846A>T (Asp949Val) = DPYD*4
+            'allele': '*4',   
             'ref': 'A',
             'alt': 'T',
             'function': 'decreased',

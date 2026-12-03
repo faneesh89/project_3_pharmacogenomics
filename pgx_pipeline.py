@@ -287,10 +287,6 @@ WARFARIN_DOSE_FACTORS = {
 
 def vkorc1_combined_factor(vkorc1_alleles):
     """Multiply the dose factor of every called VKORC1 variant.
-
-    Replaces the old 'sensitive wins' rule, which dropped one
-    variant from the report. Each called variant now contributes
-    its own factor:
         -1639A (sensitive) x0.6, D36Y (resistant) x1.3
         both together -> 0.6 * 1.3 = 0.78
     Limitation: treats variants as independent effects and does

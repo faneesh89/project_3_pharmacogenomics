@@ -11,7 +11,6 @@ def parse_info(info_string):
             continue  # tolerate trailing ';' instead of creating a junk '' key
         if '=' in item:
             key, _, value = item.partition('=')  # never crashes even if value contains '='
-                # Try to convert to number
             try:
                 info_dict[key] = float(value)
             except (ValueError, TypeError):
@@ -78,7 +77,6 @@ def read_vcf(vcf_file):
 
 
 if __name__ == "__main__":
-    # Test your parser
     vcf_file = "data/clinvar.vcf.gz"
     
     total = 0
