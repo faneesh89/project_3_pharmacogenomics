@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#main.py
 """
 Project 3: Pharmacogenomics Pipeline 
 """
@@ -11,6 +11,7 @@ from variant_filter import filter_variants
 from gene_filter import filter_pharmacogenes
 from allele_caller import call_alleles
 from pgx_pipeline import build_patient_report, build_warfarin_report
+from db_verifier import verify_allele_db
 from report_generator import generate_html_report
 
 
@@ -80,6 +81,8 @@ def main():
     if not alleles:
         print(f"FAIL LOUD: 0 alleles called from {len(pgx_variants)} pharmacogene variants - allele definitions/matching broken. Not continuing.")
         sys.exit(1)
+    print("[4b/5] Self-verifying allele DB (independent parse path)...")
+    verify_allele_db(pgx_variants, alleles)
     if args.debug_alleles:
         print("\n--- DEBUG: raw allele records ---")
         for gene in ('VKORC1', 'CYP4F2', 'CYP2C19'):
@@ -88,16 +91,16 @@ def main():
         print("--- end debug ---\n")
 
     print("[5/5] Predicting phenotypes and drug recommendations...")
-    report_rows = []                                  # NEW: keep the rows
+    report_rows = []                                  
     for gene, allele_list in alleles.items():
         row = build_patient_report(gene, allele_list)
-        report_rows.append(row)                       # NEW: collect instead of discard
+        report_rows.append(row)                       
         print(f"  {row['gene']:<8} {row['diplotype']:<14} {row['phenotype']}")
         print(f"           {row['recommendation']}")
         if row.get('caution'):
             print(f"           {row['caution']}")
 
-# clinical envelope — unused today, ready for the IWPC dose estimate later
+# clinical envelope
     clinical = {
         'age':        args.age,
         'height_cm':  args.height,
