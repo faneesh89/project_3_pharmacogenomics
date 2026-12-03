@@ -1,4 +1,3 @@
-# allele_caller.py
 # allele_caller.py — PGx star-allele caller
 # ─────────────────────────────────────────────────────────────────────
 # MATCHING CONTRACT (read before editing):

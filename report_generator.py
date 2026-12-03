@@ -111,6 +111,17 @@ def generate_html_report(alleles, output_filename="output/pgx_clinical_report.ht
         color: #aaa;
         border-top: 1px solid #eee;
     }}
+    .banner {{
+        background: #FFF8E1;
+        border: 1px solid #F9A825;
+        border-left: 6px solid #F9A825;
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin: 0 0 18px 0;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #5D4037;
+    }}
 </style>
 </head>
 <body>
@@ -119,6 +130,14 @@ def generate_html_report(alleles, output_filename="output/pgx_clinical_report.ht
     <div class="header">
         <h1>Pharmacogenomics Clinical Report</h1>
         <p>Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
+            <div class="banner">
+        <strong>Semantics notice - catalog projection, not clinical genotyping.</strong><br>
+        This report is built from the ClinVar VCF, a catalog of variants - not a patient genotype callset.
+        An <em>allele present</em> result means the variant falls inside the gene's catalog projection; it does not imply diploid genotype calls or phase.<br>
+        Genes with more than 2 catalog alleles are ruled Indeterminate and dose guidance is suppressed; no-function cautions still apply.<br>
+        The QC stage passes all records on this dataset by data shape (ClinVar QUAL is '.', no DP in INFO) - expected, not a filter failure.<br>
+        Research/education use only - confirm with dedicated genotyping and consult CPIC for clinical decisions.
+    </div>
     </div>
 
     <div class="summary">
